@@ -1,0 +1,804 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🌟 بازی حروف شگفت‌انگیز 🌟</title>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="https://cdn.jsdelivr.net/npm/vazir-font@32.102.0/dist/font-face.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/shabnam-font@5.0.0/dist/font-face.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/samim-font@1.0.2/dist/font-face.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #4682b4;
+      --secondary-color: #87cefa;
+      --accent-color: #ff69b4;
+      --bg-gradient: linear-gradient(135deg, #f0f8ff, #b0e0e6);
+      --canvas-bg: linear-gradient(180deg, #ffffff, #e6f3fa);
+      --option-bg: linear-gradient(45deg, var(--secondary-color), #add8e6);
+      --button-bg: linear-gradient(45deg, #32cd32, #90ee90);
+      --feedback-correct: #32cd32;
+      --feedback-wrong: #dc143c;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    [data-theme="pink"] {
+      --primary-color: #ff69b4;
+      --secondary-color: #ffb6c1;
+      --accent-color: #ff1493;
+      --bg-gradient: linear-gradient(135deg, #ffc0cb, #ffb6c1);
+      --canvas-bg: linear-gradient(180deg, #fff0f5, #ffe4e1);
+      --option-bg: linear-gradient(45deg, #ffb6c1, #ff69b4);
+      --button-bg: linear-gradient(45deg, #ff69b4, #ff1493);
+      --feedback-correct: #ff1493;
+      --feedback-wrong: #ff4500;
+    }
+    [data-theme="green"] {
+      --primary-color: #32cd32;
+      --secondary-color: #90ee90;
+      --accent-color: #228b22;
+      --bg-gradient: linear-gradient(135deg, #90ee90, #98fb98);
+      --canvas-bg: linear-gradient(180deg, #f0fff0, #e6ffe6);
+      --option-bg: linear-gradient(45deg, #90ee90, #98fb98);
+      --button-bg: linear-gradient(45deg, #228b22, #32cd32);
+      --feedback-correct: #228b22;
+      --feedback-wrong: #dc143c;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: var(--bg-gradient);
+      direction: rtl;
+      font-family: 'Vazir', Arial, sans-serif;
+      text-align: center;
+      overflow: hidden;
+    }
+    #creator {
+      font-size: clamp(10px, 1.5vw, 14px);
+      color: var(--primary-color);
+      margin: 1vh 0;
+      background: linear-gradient(45deg, #e6f3fa, #ffffff);
+      padding: 6px 12px;
+      border-radius: 5px;
+      box-shadow: var(--shadow);
+      animation: fadeIn 1s;
+      z-index: 10;
+      font-family: 'Samim';
+    }
+    #gameCanvas {
+      width: 90vw;
+      max-width: 800px;
+      height: 80vh;
+      max-height: 600px;
+      background: var(--canvas-bg);
+      border: 2px solid var(--primary-color);
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2vw;
+      box-sizing: border-box;
+      box-shadow: var(--shadow);
+      transition: background-color 0.5s ease;
+      animation: glow 2s infinite;
+      transform: perspective(1000px) rotateX(5deg);
+    }
+    @keyframes glow {
+      0% { box-shadow: var(--shadow); }
+      50% { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); }
+      100% { box-shadow: var(--shadow); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #canvasBg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    #wordDisplay {
+      font-size: clamp(48px, 10vw, 64px);
+      color: var(--primary-color);
+      margin: 1vh 0;
+      z-index: 10;
+      animation: zoomIn 0.5s ease-out, pulse 1.5s infinite;
+      font-family: var(--random-font);
+      text-shadow: var(--random-shadow);
+    }
+    @keyframes zoomIn {
+      from { transform: scale(0.5); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+    @keyframes sparkle {
+      0% { text-shadow: 0 0 5px #ffd700, 0 0 10px #ffd700; }
+      50% { text-shadow: 0 0 10px #ffd700, 0 0 20px #ff4500; }
+      100% { text-shadow: 0 0 5px #ffd700, 0 0 10px #ffd700; }
+    }
+    @keyframes jumpShake {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      25% { transform: translateY(-8px) rotate(5deg); }
+      50% { transform: translateY(-8px) rotate(-5deg); }
+      75% { transform: translateY(-8px) rotate(3deg); }
+    }
+    @keyframes wave {
+      0% { background: linear-gradient(180deg, #e0ffe0, #b0e0e6); }
+      50% { background: linear-gradient(180deg, #b0e0e6, #ffccff); }
+      100% { background: linear-gradient(180deg, #e0ffe0, #b0e0e6); }
+    }
+    #optionsArea {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(8px, 1.5vw, 12px);
+      width: 100%;
+      z-index: 10;
+    }
+    .option {
+      width: clamp(80px, 16vw, 100px);
+      height: clamp(40px, 8vw, 50px);
+      background: var(--option-bg);
+      border-radius: var(--random-radius);
+      border: 2px solid var(--random-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(14px, 2.2vw, 18px);
+      cursor: pointer;
+      user-select: none;
+      box-shadow: var(--shadow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      transform: perspective(500px) rotateY(10deg);
+      font-family: var(--random-font);
+    }
+    .option:hover {
+      transform: perspective(500px) rotateY(0deg) scale(1.1);
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+    }
+    .option:active {
+      transform: perspective(500px) rotateY(0deg) scale(1.15);
+      animation: jumpShake 0.5s ease;
+    }
+    #feedback {
+      font-size: clamp(22px, 4.5vw, 34px);
+      margin: 1vh 0;
+      transition: opacity 0.5s;
+      z-index: 10;
+      font-family: 'Samim';
+    }
+    #score, #time, #highScore {
+      font-size: clamp(16px, 2.8vw, 22px);
+      color: var(--primary-color);
+      margin: 0.5vh;
+      z-index: 10;
+      font-family: 'Shabnam';
+    }
+    #startButton {
+      padding: clamp(8px, 2vw, 12px) clamp(15px, 3vw, 20px);
+      font-size: clamp(14px, 2.3vw, 18px);
+      background: var(--button-bg);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      margin-top: 1vh;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 10;
+      transform: perspective(500px) rotateX(5deg);
+      font-family: 'Vazir';
+    }
+    #restartButton, #musicButton {
+      padding: clamp(8px, 2vw, 12px) clamp(15px, 3vw, 20px);
+      font-size: clamp(14px, 2.3vw, 18px);
+      background: var(--button-bg);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 1vh;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 10;
+      transform: perspective(500px) rotateX(5deg);
+      font-family: 'Samim';
+    }
+    #switchButton {
+      padding: clamp(8px, 2vw, 12px) clamp(15px, 3vw, 20px);
+      font-size: clamp(14px, 2.3vw, 18px);
+      background: var(--button-bg);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      margin-top: 1vh;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 10;
+      transform: perspective(500px) rotateX(5deg);
+      font-family: 'Shabnam';
+    }
+    #themeSelect {
+      padding: clamp(8px, 2vw, 12px) clamp(15px, 3vw, 20px);
+      font-size: clamp(14px, 2.3vw, 18px);
+      background: var(--button-bg);
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 1vh;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 10;
+      transform: perspective(500px) rotateX(5deg);
+      font-family: 'Vazir';
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      padding-right: 2em;
+      background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%204%205%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20d%3D%22M2%205L0%203h4z%22/%3E%3C/svg%3E');
+      background-repeat: no-repeat;
+      background-position: left 0.5em center;
+      background-size: 1em;
+    }
+    #startButton:hover, #restartButton:hover, #switchButton:hover, #themeSelect:hover, #musicButton:hover {
+      transform: perspective(500px) rotateX(0deg) scale(1.05);
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+    }
+    #startButton:active, #restartButton:active, #switchButton:active, #themeSelect:active, #musicButton:active {
+      transform: perspective(500px) rotateX(0deg) scale(1.1);
+    }
+    #restartButton, #switchButton, #musicButton {
+      display: none;
+    }
+    .firework, .bubble, .sparkle {
+      position: absolute;
+      z-index: 1;
+      animation: scatter 2s ease-out forwards;
+    }
+    .firework {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .bubble {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.5), transparent);
+      animation: float 4s ease-out forwards;
+    }
+    .sparkle {
+      font-size: 20px;
+      color: #ffd700;
+      animation: twinkle 3s ease-out forwards;
+    }
+    @keyframes scatter {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--x), var(--y)) scale(0.5); opacity: 0; }
+    }
+    @keyframes float {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-100vh); opacity: 0.3; }
+    }
+    @keyframes twinkle {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.5); opacity: 0.5; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="creator">ساخته‌شده توسط: حسین هادی‌پور 🔨</div>
+  <div id="gameCanvas">
+    <canvas id="canvasBg" width="800" height="600"></canvas>
+    <div id="score">امتیاز: 0</div>
+    <div id="highScore">رکورد: 0</div>
+    <div id="time">زمان: 60</div>
+    <div id="wordDisplay"></div>
+    <div id="optionsArea"></div>
+    <div id="feedback"></div>
+  </div>
+  <button id="startButton" onclick="startGame()">شروع بازی 🌟</button>
+  <button id="restartButton" onclick="restartGame()">شروع مجدد 🌟</button>
+  <button id="switchButton" onclick="switchAnimation()">سوییچ انیمیشن 🎨</button>
+  <button id="musicButton" onclick="toggleMusic()">کنترل موسیقی 🎶</button>
+  <select id="themeSelect" onchange="changeTheme()">
+    <option value="blue">تم آبی</option>
+    <option value="pink">تم صورتی</option>
+    <option value="green">تم سبز</option>
+  </select>
+  <audio id="backgroundMusic" loop src="https://www.bensound.com/bensound-music/bensound-ukulele.mp3"></audio>
+  <script>
+    let currentLetter;
+    let score = 0;
+    let timeLeft = 60;
+    let highScore = localStorage.getItem('highScore') ? parseInt(localStorage.getItem('highScore')) : 0;
+    let gameState = 'start';
+    let timer;
+    let animationType = 'balls'; // balls, fireworks, bubbles, sparkles
+    let canvas, ctx;
+    let usedLetters = [];
+    let lastAnswerTime = null;
+    let musicPlaying = false;
+    const colors = ['#ff6347', '#32cd32', '#1e90ff', '#ff69b4', '#ffd700', '#9400d3', '#00ced1'];
+    const fonts = ['Vazir', 'Shabnam', 'Samim'];
+    const borders = ['#4682b4', '#ff69b4', '#32cd32', '#ffd700'];
+    const radii = ['8px', '12px', '16px'];
+    const shadows = [
+      '0 0 5px #ffd700',
+      '2px 2px 5px #ff69b4',
+      '0 0 8px #32cd32'
+    ];
+    const swalIcons = ['success', 'info', 'warning'];
+
+    // لیست حروف و کلمات مرتبط
+    const letters = [
+      { letter: 'ا', words: ['الف', 'ابر', 'انار', 'آتش', 'آینه', 'اردک'] },
+      { letter: 'ب', words: ['بازی', 'برگ', 'بستنی', 'بادکنک', 'ببر', 'باران'] },
+      { letter: 'پ', words: ['پرنده', 'پنیر', 'پسته', 'پتو', 'پرتقال', 'پنجره'] },
+      { letter: 'ت', words: ['توپ', 'تاج', 'ترب', 'توت', 'تپه', 'تلفن'] },
+      { letter: 'ث', words: ['ثعلب', 'ثمر', 'ثانیه', 'ثور', 'ثابت', 'ثروت'] },
+      { letter: 'ج', words: ['جغد', 'جنگل', 'جوجه', 'جام', 'جاده', 'جزیره'] },
+      { letter: 'چ', words: ['چتر', 'چمن', 'چرخ', 'چای', 'چشمه', 'چراغ'] },
+      { letter: 'ح', words: ['حلزون', 'حیوان', 'حباب', 'حلقه', 'حصار', 'حوله'] },
+      { letter: 'خ', words: ['خورشید', 'خاک', 'خرگوش', 'خنده', 'خانه', 'خودکار'] },
+      { letter: 'د', words: ['درخت', 'دریا', 'دفتر', 'دکمه', 'دلفین', 'دروازه'] },
+      { letter: 'ذ', words: ['ذرت', 'ذهن', 'ذره', 'ذوق', 'ذغال', 'ذوالفقار'] },
+      { letter: 'ر', words: ['رنگ', 'رود', 'رز', 'راکت', 'رنگین‌کمان', 'ریل'] },
+      { letter: 'ز', words: ['زرافه', 'زنگ', 'زمین', 'زیپ', 'زیتون', 'زمستان'] },
+      { letter: 'ژ', words: ['ژله', 'ژاکت', 'ژن', 'ژورنال', 'ژیمناستیک', 'ژست'] },
+      { letter: 'س', words: ['ستاره', 'سبد', 'ساعت', 'سگ', 'سفر', 'ساحل'] },
+      { letter: 'ش', words: ['شیر', 'شمع', 'شکلات', 'شب', 'شانه', 'شهر'] },
+      { letter: 'ص', words: ['صندلی', 'صبح', 'صابون', 'صدا', 'صحرا', 'صورت'] },
+      { letter: 'ض', words: ['ضرب', 'ضربان', 'ضخیم', 'ضمانت', 'ضعف', 'ضرر'] },
+      { letter: 'ط', words: ['طوطی', 'طناب', 'طلا', 'طبیعت', 'طراحی', 'طرح'] },
+      { letter: 'ظ', words: ['ظرف', 'ظاهر', 'ظهر', 'ظريف', 'ظلمت', 'ظالم'] },
+      { letter: 'ع', words: ['عسل', 'عروسک', 'عنکبوت', 'عشق', 'عطر', 'علم'] },
+      { letter: 'غ', words: ['غاز', 'غروب', 'غبار', 'غنچه', 'غذا', 'غواص'] },
+      { letter: 'ف', words: ['فیل', 'فانوس', 'فرش', 'فنجان', 'فواره', 'فرشته'] },
+      { letter: 'ق', words: ['قاشق', 'قفس', 'قلم', 'قله', 'قالی', 'قلب'] },
+      { letter: 'ک', words: ['کتاب', 'کیف', 'کفش', 'کاج', 'کشتی', 'کوه'] },
+      { letter: 'گ', words: ['گنجشک', 'گل', 'گوسفند', 'گچ', 'گربه', 'گیاه'] },
+      { letter: 'ل', words: ['لاک‌پشت', 'لباس', 'لیوان', 'لاله', 'لمس', 'لپ‌تاپ'] },
+      { letter: 'م', words: ['ماهی', 'مداد', 'موز', 'مادر', 'میدان', 'موسیقی'] },
+      { letter: 'ن', words: ['نان', 'نقاشی', 'نور', 'نخ', 'نقشه', 'نارگیل'] },
+      { letter: 'و', words: ['ورزش', 'واحد', 'وال', 'ورد', 'وجدان', 'وزن'] },
+      { letter: 'ه', words: ['هواپیما', 'هدیه', 'هلو', 'همرنگ', 'هندوانه', 'هوش'] },
+      { letter: 'ی', words: ['یاس', 'یخ', 'یونجه', 'یار', 'یاد', 'یلدا'] }
+    ];
+
+    function initCanvas() {
+      canvas = document.getElementById('canvasBg');
+      ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      animateBackground();
+    }
+
+    function animateBackground() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (animationType === 'balls') {
+        drawBalls();
+      } else if (animationType === 'fireworks') {
+        drawFireworks();
+      } else if (animationType === 'bubbles') {
+        drawBubbles();
+      } else if (animationType === 'sparkles') {
+        drawSparkles();
+      }
+      requestAnimationFrame(animateBackground);
+    }
+
+    function drawBalls() {
+      for (let i = 0; i < 20; i++) {
+        const x = Math.random() * canvas.width;
+        const y = (i * canvas.height / 20) + Math.random() * 10;
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, 2 * Math.PI);
+        ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+        ctx.fill();
+      }
+    }
+
+    function drawFireworks() {
+      for (let i = 0; i < 10; i++) {
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * canvas.height;
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+        ctx.fill();
+        for (let j = 0; j < 8; j++) {
+          const angle = (j * Math.PI) / 4;
+          const px = x + Math.cos(angle) * 10;
+          const py = y + Math.sin(angle) * 10;
+          ctx.beginPath();
+          ctx.arc(px, py, 2, 0, 2 * Math.PI);
+          ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawBubbles() {
+      for (let i = 0; i < 15; i++) {
+        const x = Math.random() * canvas.width;
+        const y = (i * canvas.height / 15) + Math.random() * 20;
+        ctx.beginPath();
+        ctx.arc(x, y, 10, 0, 2 * Math.PI);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.stroke();
+      }
+    }
+
+    function drawSparkles() {
+      for (let i = 0; i < 25; i++) {
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * canvas.height;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 5, y + 5);
+        ctx.lineTo(x, y + 10);
+        ctx.lineTo(x - 5, y + 5);
+        ctx.closePath();
+        ctx.fillStyle = '#ffd700';
+        ctx.fill();
+      }
+    }
+
+    function addButterfliesAndStars() {
+      const canvas = document.getElementById('gameCanvas');
+      const centerX = canvas.offsetWidth / 2;
+      const centerY = canvas.offsetHeight / 2;
+      for (let i = 0; i < 5; i++) {
+        const butterfly = document.createElement('div');
+        butterfly.className = 'butterfly';
+        butterfly.innerText = '🦋';
+        butterfly.style.left = centerX - 12 + 'px';
+        butterfly.style.top = centerY - 12 + 'px';
+        butterfly.style.color = colors[Math.floor(Math.random() * colors.length)];
+        butterfly.style.setProperty('--x', `${(Math.random() - 0.5) * 200}px`);
+        butterfly.style.setProperty('--y', `${(Math.random() - 0.5) * 200}px`);
+        canvas.appendChild(butterfly);
+        setTimeout(() => butterfly.remove(), 2000);
+      }
+      for (let i = 0; i < 5; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.innerText = '⭐';
+        star.style.left = centerX - 12 + 'px';
+        star.style.top = centerY - 12 + 'px';
+        star.style.color = colors[Math.floor(Math.random() * colors.length)];
+        star.style.setProperty('--x', `${(Math.random() - 0.5) * 200}px`);
+        star.style.setProperty('--y', `${(Math.random() - 0.5) * 200}px`);
+        canvas.appendChild(star);
+        setTimeout(() => star.remove(), 2000);
+      }
+    }
+
+    function startGame() {
+      Swal.fire({
+        title: 'بازی شروع شد! 🌟',
+        text: 'بیا حروف رو حدس بزن!',
+        icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+        timer: 1500,
+        showConfirmButton: false
+      }).then(() => {
+        gameState = 'play';
+        score = 0;
+        timeLeft = 60;
+        usedLetters = [];
+        lastAnswerTime = Date.now();
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('gameCanvas').style.background = 'var(--canvas-bg)';
+        document.getElementById('startButton').style.display = 'none';
+        document.getElementById('restartButton').style.display = 'none';
+        document.getElementById('switchButton').style.display = 'block';
+        document.getElementById('musicButton').style.display = 'block';
+        selectNewLetter();
+        updateDisplay();
+        clearGameTimer();
+        timer = setInterval(updateTimer, 1000);
+        initCanvas();
+        playMusic();
+      });
+    }
+
+    function selectNewLetter() {
+      if (usedLetters.length >= letters.length) {
+        usedLetters = [];
+      }
+      let availableLetters = letters.filter(l => !usedLetters.includes(l.letter));
+      currentLetter = availableLetters[Math.floor(Math.random() * availableLetters.length)];
+      usedLetters.push(currentLetter.letter);
+      document.getElementById('wordDisplay').style.setProperty('--random-font', fonts[Math.floor(Math.random() * fonts.length)]);
+      document.getElementById('wordDisplay').style.setProperty('--random-shadow', shadows[Math.floor(Math.random() * shadows.length)]);
+      document.getElementById('optionsArea').innerHTML = '';
+      setupOptions();
+    }
+
+    function setupOptions() {
+      const optionsArea = document.getElementById('optionsArea');
+      let options = [currentLetter.words[0]]; // کلمه درست
+      while (options.length < 6) {
+        const randomLetter = letters[Math.floor(Math.random() * letters.length)];
+        if (randomLetter.letter !== currentLetter.letter) {
+          const randomWord = randomLetter.words[Math.floor(Math.random() * randomLetter.words.length)];
+          if (!options.includes(randomWord)) {
+            options.push(randomWord);
+          }
+        }
+      }
+      options = shuffle(options);
+      options.forEach(option => {
+        const optionDiv = document.createElement('div');
+        optionDiv.className = 'option';
+        optionDiv.innerText = option;
+        optionDiv.style.setProperty('--random-font', fonts[Math.floor(Math.random() * fonts.length)]);
+        optionDiv.style.setProperty('--random-radius', radii[Math.floor(Math.random() * radii.length)]);
+        optionDiv.style.setProperty('--random-border', borders[Math.floor(Math.random() * borders.length)]);
+        optionDiv.addEventListener('click', () => {
+          if (gameState !== 'play') return;
+          optionDiv.classList.add('jump');
+          setTimeout(() => optionDiv.classList.remove('jump'), 500);
+          const currentTime = Date.now();
+          const timeDiff = (currentTime - lastAnswerTime) / 1000;
+          if (option === currentLetter.words[0]) {
+            const points = timeDiff <= 5 ? 15 : 10;
+            score += points;
+            gameState = 'correct';
+            Swal.fire({
+              title: 'آفرین! 🌟',
+              text: `جواب درست بود! +${points} امتیاز`,
+              icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+              timer: 1500,
+              showConfirmButton: false
+            }).then(() => {
+              updateDisplay();
+            });
+          } else {
+            Swal.fire({
+              title: 'اشتباه بود! 😕',
+              text: 'دوباره تلاش کن',
+              icon: 'error',
+              timer: 1500,
+              showConfirmButton: false
+            });
+            document.getElementById('gameCanvas').style.background = 'linear-gradient(180deg, #ffe0e0, #ffcccc)';
+            setTimeout(() => {
+              document.getElementById('gameCanvas').style.background = 'var(--canvas-bg)';
+            }, 1000);
+          }
+        });
+        optionsArea.appendChild(optionDiv);
+      });
+      lastAnswerTime = Date.now();
+    }
+
+    function updateDisplay() {
+      document.getElementById('score').innerText = 'امتیاز: ' + score + ' 🌟';
+      document.getElementById('highScore').innerText = 'رکورد: ' + highScore + ' 🏆';
+      document.getElementById('time').innerText = 'زمان: ' + timeLeft + ' ⏰';
+
+      if (gameState === 'start') {
+        document.getElementById('wordDisplay').innerText = '🌈 برای شروع دکمه را بزن! 🌈';
+        document.getElementById('wordDisplay').style.setProperty('--random-font', fonts[Math.floor(Math.random() * fonts.length)]);
+        document.getElementById('wordDisplay').style.setProperty('--random-shadow', shadows[Math.floor(Math.random() * shadows.length)]);
+        document.getElementById('optionsArea').innerHTML = '';
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('startButton').style.display = 'block';
+        document.getElementById('restartButton').style.display = 'none';
+        document.getElementById('switchButton').style.display = 'none';
+        document.getElementById('musicButton').style.display = 'none';
+      } else if (gameState === 'play') {
+        document.getElementById('wordDisplay').innerText = currentLetter.letter;
+        document.getElementById('feedback').innerText = '';
+      } else if (gameState === 'correct') {
+        document.getElementById('feedback').style.color = 'var(--feedback-correct)';
+        document.getElementById('feedback').style.animation = 'sparkle 1s';
+        document.getElementById('gameCanvas').style.animation = 'wave 1s';
+        addButterfliesAndStars();
+        setTimeout(() => {
+          document.getElementById('gameCanvas').style.animation = '';
+          document.getElementById('feedback').style.animation = '';
+          selectNewLetter();
+          gameState = 'play';
+          document.getElementById('gameCanvas').style.background = 'var(--canvas-bg)';
+          document.getElementById('feedback').innerText = '';
+          updateDisplay();
+        }, 1500);
+      } else if (gameState === 'gameOver') {
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem('highScore', highScore);
+        }
+        document.getElementById('wordDisplay').innerText = '🎉 بازی تمام شد! 🎉';
+        document.getElementById('feedback').innerText = '';
+        Swal.fire({
+          title: 'بازی تمام شد! 🎉',
+          text: `امتیاز: ${score} 🌟\nرکورد: ${highScore} 🏆`,
+          icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+          confirmButtonText: 'باشه'
+        });
+        document.getElementById('gameCanvas').style.background = 'var(--canvas-bg)';
+        document.getElementById('optionsArea').innerHTML = '';
+        document.getElementById('restartButton').style.display = 'block';
+        document.getElementById('switchButton').style.display = 'none';
+        document.getElementById('musicButton').style.display = 'none';
+        clearGameTimer();
+      }
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function updateTimer() {
+      if (gameState === 'play') {
+        timeLeft--;
+        if (timeLeft <= 0) {
+          gameState = 'gameOver';
+          updateDisplay();
+        } else {
+          updateDisplay();
+        }
+      }
+    }
+
+    function restartGame() {
+      Swal.fire({
+        title: 'شروع مجدد! 🌟',
+        text: 'بازی از نو شروع شد!',
+        icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+        timer: 1500,
+        showConfirmButton: false
+      }).then(() => {
+        score = 0;
+        timeLeft = 60;
+        usedLetters = [];
+        gameState = 'play';
+        document.getElementById('restartButton').style.display = 'none';
+        document.getElementById('gameCanvas').style.background = 'var(--canvas-bg)';
+        selectNewLetter();
+        updateDisplay();
+        clearGameTimer();
+        timer = setInterval(updateTimer, 1000);
+        document.getElementById('switchButton').style.display = 'block';
+        document.getElementById('musicButton').style.display = 'block';
+        playMusic();
+      });
+    }
+
+    function switchAnimation() {
+      animationType = animationType === 'balls' ? 'fireworks' : 
+                     animationType === 'fireworks' ? 'bubbles' : 
+                     animationType === 'bubbles' ? 'sparkles' : 'balls';
+      Swal.fire({
+        title: 'انیمیشن تغییر کرد! 🎨',
+        text: `حالا ${animationType === 'balls' ? 'توپ‌های رنگی' : 
+                     animationType === 'fireworks' ? 'آتش‌بازی' : 
+                     animationType === 'bubbles' ? 'حباب‌ها' : 'ستاره‌های درخشان'} می‌بینید!`,
+        icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+        timer: 1500,
+        showConfirmButton: false
+      });
+    }
+
+    function changeTheme() {
+      const theme = document.getElementById('themeSelect').value;
+      document.body.setAttribute('data-theme', theme);
+      Swal.fire({
+        title: 'تم تغییر کرد! 🎨',
+        text: `حالا تم ${theme === 'blue' ? 'آبی' : theme === 'pink' ? 'صورتی' : 'سبز'} انتخاب شده!`,
+        icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+        timer: 1500,
+        showConfirmButton: false
+      });
+    }
+
+    function toggleMusic() {
+      const music = document.getElementById('backgroundMusic');
+      if (musicPlaying) {
+        music.pause();
+        musicPlaying = false;
+        document.getElementById('musicButton').innerText = 'پخش موسیقی 🎶';
+        Swal.fire({
+          title: 'موسیقی خاموش شد! 🎶',
+          text: 'موسیقی متوقف شد.',
+          icon: 'info',
+          timer: 1500,
+          showConfirmButton: false
+        });
+      } else {
+        music.play();
+        musicPlaying = true;
+        document.getElementById('musicButton').innerText = 'توقف موسیقی 🎶';
+        Swal.fire({
+          title: 'موسیقی روشن شد! 🎶',
+          text: 'موسیقی بچه‌گانه در حال پخش است!',
+          icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+          timer: 1500,
+          showConfirmButton: false
+        });
+      }
+    }
+
+    function playMusic() {
+      const music = document.getElementById('backgroundMusic');
+      music.play();
+      musicPlaying = true;
+      document.getElementById('musicButton').innerText = 'توقف موسیقی 🎶';
+    }
+
+    function clearGameTimer() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    window.onload = () => {
+      initCanvas();
+      updateDisplay();
+    };
+  </script>
+</body>
+</html>
